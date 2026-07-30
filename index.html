@@ -226,6 +226,38 @@
         .bottom-bar.alert-muted.alert-severe { border-color: rgba(231, 76, 60, 0.45); }
         .bottom-bar.alert-muted.alert-moderate { border-color: rgba(230, 126, 34, 0.45); }
         .bottom-bar.alert-muted.alert-minor { border-color: rgba(241, 196, 15, 0.45); }
+
+        /* Phone layout: two columns that scroll instead of the fixed kiosk grid. Gated behind
+           these breakpoints so iPad (1080x778) and desktop rendering are untouched. */
+        @media (max-width: 700px), (max-height: 480px) and (max-width: 950px) {
+            html { font-size: clamp(12px, 3.6vw, 17px); }
+            html, body { overflow-y: auto; height: auto; }
+            body { min-height: 100%; }
+            .container { height: auto; grid-template-columns: repeat(2, 1fr); grid-template-rows: none; }
+            .temp-main, .sun-card, .forecast-graph-card, .week-forecast-card, .extra-data, .bottom-bar { grid-column: 1 / -1; }
+            .forecast-card, .precip-card { grid-column: 1 / 2; }
+            .wind-card, .pressure-card { grid-column: 2 / 3; }
+            .forecast-graph-card, .week-forecast-card { grid-row: auto; min-height: 15rem; }
+            /* fixed sizes here: the auto-height phone grid gives cq units nothing to resolve against */
+            .temp-main { height: 9rem; }
+            .temp-current { font-size: 4.2rem; }
+            .temp-current .unit { font-size: 1.5rem; }
+            .temp-label { font-size: 0.8rem; }
+            /* pressure value stacks above its chart so it stays readable at half width */
+            .pressure-card { flex-direction: column; gap: 0.2rem; }
+            .pressure-now-slot { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 0.4rem; padding: 0; }
+            .pressure-trend { flex: 1 0 100%; text-align: center; }
+            .sun-arc { width: 9rem; height: 3.4rem; }
+            .bottom-bar { flex-direction: column; gap: 0.35rem; }
+            .radar-btn, .update-footer { position: static; }
+            .bar-center { max-width: 100%; }
+            /* radar controls wrap instead of overlapping in the narrow header */
+            .radar-head { flex-wrap: wrap; }
+            .radar-time { position: static; transform: none; order: -1; width: 100%; text-align: center; }
+            #radar-slider { width: 100%; }
+            .radar-legend { max-width: calc(100% - 1.8rem); }
+            .radar-legend-bar { width: 100%; }
+        }
     </style>
 </head>
 <body>
