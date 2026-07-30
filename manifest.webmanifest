@@ -1,0 +1,8 @@
+{
+    "name": "St. George Weather",
+    "short_name": "St. George Weather",
+    "display": "standalone",
+    "start_url": "./",
+    "background_color": "#1a1a2e",
+    "theme_color": "#1a1a2e"
+}
