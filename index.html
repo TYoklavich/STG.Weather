@@ -983,7 +983,9 @@
                 body.append(h, p);
             };
             add('When', d.when);
-            add('Affected Area', d.area);
+            // longer products spell out "* WHERE..." themselves; short-fuse warnings don't,
+            // so only add the area when the text doesn't already say it
+            if (!/\*\s*WHERE\.\.\./i.test(d.description || '')) add('Affected Area', d.area);
             add('Details', d.description);
             add('Precautionary/Preparedness Actions', d.instruction);  // the NWS's own heading
             const a = document.createElement('a');
@@ -1148,7 +1150,7 @@
             { name: 'Dark', source: 'rainviewer', scheme: 6, base: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', opacity: 0.85, marker: '#74ebd5' }
         ];
         let radarMap = null, radarBase = null, radarMarker = null, radarLayers = [], radarTimes = [],
-            radarTimer = null, radarIdx = 0, radarStyle = 0, radarPlaying = true, radarOpacity = 0.8;
+            radarTimer = null, radarIdx = 0, radarStyle = 0, radarPlaying = true;
 
         function loadAsset(tag, attrs) {
             return new Promise((resolve, reject) => {
@@ -1167,8 +1169,16 @@
                     loadAsset('link', { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css' });
                     await loadAsset('script', { src: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js' });
                 }
-                if (!radarMap) radarMap = L.map('radar-map').setView([CONFIG.STATION_LAT, CONFIG.STATION_LON], 8);
-                else radarMap.invalidateSize();
+                if (!radarMap) {
+                    radarMap = L.map('radar-map').setView([CONFIG.STATION_LAT, CONFIG.STATION_LON], 8);
+                    // radar tiles live in their own pane so the fade is applied once to the
+                    // composited image - per-layer opacity double-composites tile edges and
+                    // draws hairline seams on retina screens. 350 keeps it under the marker pane.
+                    radarMap.createPane('radarPane');
+                    radarMap.getPane('radarPane').style.zIndex = 350;
+                } else {
+                    radarMap.invalidateSize();
+                }
                 await applyRadarStyle();
             } catch (e) {
                 console.error('Radar error:', e);
@@ -1195,7 +1205,7 @@
                 for (let m = 55; m >= 0; m -= 5) {
                     const suffix = m === 0 ? '' : `-m${String(m).padStart(2, '0')}m`;
                     radarLayers.push(L.tileLayer(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${suffix}/{z}/{x}/{y}.png`,
-                        { opacity: 0, maxZoom: 12, attribution: 'NEXRAD: Iowa State IEM' }).addTo(radarMap));
+                        { pane: 'radarPane', opacity: 0, maxZoom: 12, attribution: 'NEXRAD: Iowa State IEM' }).addTo(radarMap));
                     radarTimes.push(new Date(Date.now() - m * 60000));
                 }
             } else {
@@ -1203,7 +1213,7 @@
                 const d = await r.json();
                 ((d.radar && d.radar.past) || []).slice(-7).forEach(f => {
                     radarLayers.push(L.tileLayer(`${d.host}${f.path}/512/{z}/{x}/{y}/${s.scheme}/1_1.png`,
-                        { opacity: 0, maxZoom: 12, tileSize: 512, zoomOffset: -1, attribution: 'RainViewer' }).addTo(radarMap));
+                        { pane: 'radarPane', opacity: 0, maxZoom: 12, tileSize: 512, zoomOffset: -1, attribution: 'RainViewer' }).addTo(radarMap));
                     radarTimes.push(new Date(f.time * 1000));
                 });
             }
@@ -1217,7 +1227,7 @@
 
         function showRadarFrame(i) {
             radarIdx = i;
-            radarLayers.forEach((l, j) => l.setOpacity(j === i ? radarOpacity : 0));
+            radarLayers.forEach((l, j) => l.setOpacity(j === i ? 1 : 0));  // pane carries the fade
             const t = radarTimes[i];
             if (t) document.getElementById('radar-time').textContent = t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
             document.getElementById('radar-slider').value = i;
@@ -1231,7 +1241,7 @@
         }
 
         function startRadarLoop(opacity) {
-            radarOpacity = opacity;
+            radarMap.getPane('radarPane').style.opacity = opacity;
             if (!radarLayers.length) { clearInterval(radarTimer); document.getElementById('radar-time').textContent = 'No radar frames'; return; }
             document.getElementById('radar-slider').max = radarLayers.length - 1;
             showRadarFrame(0);
