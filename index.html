@@ -725,7 +725,7 @@
             const obs = station.OBSERVATIONS;
             let latestTemp = null, latestRH = null;
 
-            document.getElementById('temp-link').href = `https://mesowest.utah.edu/cgi-bin/droman/meso_base_dyn.cgi?stn=${CONFIG.MESOWEST_STATION}`;
+            document.getElementById('temp-link').href = `https://viewer.synopticdata.com/table/${CONFIG.MESOWEST_STATION}/basic-weather/now`;
             document.getElementById('update-time').textContent = `Last updated: ${new Date().toLocaleString()}`;
 
             if (obs.air_temp_set_1) {
@@ -1163,7 +1163,8 @@
             { name: 'Classic', source: 'iem', opacity: 0.8, marker: '#c0392b',
               base: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
               labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}' },
-            { name: 'Dark', source: 'rainviewer', scheme: 6, opacity: 0.85, marker: '#74ebd5',
+            // RainViewer free API (since Jan 2026): only colour scheme 2 (Universal Blue), tiles to zoom 7
+            { name: 'Dark', source: 'rainviewer', scheme: 2, opacity: 0.85, marker: '#74ebd5',
               base: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
               labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}' }
         ];
@@ -1236,7 +1237,7 @@
                 const d = await r.json();
                 ((d.radar && d.radar.past) || []).slice(-7).forEach(f => {
                     radarLayers.push(L.tileLayer(`${d.host}${f.path}/512/{z}/{x}/{y}/${s.scheme}/1_1.png`,
-                        { pane: 'radarPane', opacity: 0, maxZoom: 12, tileSize: 512, zoomOffset: -1, attribution: 'RainViewer' }).addTo(radarMap));
+                        { pane: 'radarPane', opacity: 0, maxZoom: 12, maxNativeZoom: 8, tileSize: 512, zoomOffset: -1, attribution: 'RainViewer' }).addTo(radarMap));
                     radarTimes.push(new Date(f.time * 1000));
                 });
             }
